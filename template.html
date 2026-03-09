@@ -1,0 +1,448 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>Media Browser</title>
+        <style>
+            * {
+                margin: 0;
+                padding: 0;
+                box-sizing: border-box;
+            }
+
+            body {
+                font-family:
+                    -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+                    Oxygen, Ubuntu, Cantarell, sans-serif;
+                background: linear-gradient(135deg, #1e1e2e 0%, #0f0f1e 100%);
+                color: #e0e0e0;
+                min-height: 100vh;
+                line-height: 1.6;
+            }
+
+            .header {
+                background: rgba(255, 255, 255, 0.05);
+                backdrop-filter: blur(10px);
+                border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+                padding: 1rem 2rem;
+                position: sticky;
+                top: 0;
+                z-index: 100;
+            }
+
+            .header h1 {
+                font-size: 1.5rem;
+                font-weight: 600;
+                color: #fff;
+                display: flex;
+                align-items: center;
+                gap: 0.5rem;
+            }
+
+            .breadcrumb {
+                margin-top: 0.5rem;
+                font-size: 0.9rem;
+                color: #888;
+            }
+
+            .container {
+                max-width: 1200px;
+                margin: 0 auto;
+                padding: 2rem;
+            }
+
+            .nav-back {
+                display: inline-flex;
+                align-items: center;
+                gap: 0.5rem;
+                padding: 0.75rem 1.5rem;
+                background: rgba(99, 102, 241, 0.1);
+                border: 1px solid rgba(99, 102, 241, 0.3);
+                border-radius: 12px;
+                color: #818cf8;
+                text-decoration: none;
+                font-weight: 500;
+                transition: all 0.2s;
+                margin-bottom: 1.5rem;
+            }
+
+            .nav-back:hover {
+                background: rgba(99, 102, 241, 0.2);
+                transform: translateX(-4px);
+            }
+
+            .grid {
+                display: grid;
+                grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+                gap: 1.5rem;
+                margin-top: 1.5rem;
+            }
+
+            .card {
+                background: rgba(255, 255, 255, 0.05);
+                border: 1px solid rgba(255, 255, 255, 0.1);
+                border-radius: 16px;
+                padding: 1.5rem;
+                cursor: pointer;
+                transition: all 0.3s ease;
+                position: relative;
+                overflow: hidden;
+            }
+
+            .card::before {
+                content: "";
+                position: absolute;
+                top: 0;
+                left: 0;
+                right: 0;
+                height: 4px;
+                background: linear-gradient(90deg, #6366f1, #8b5cf6, #ec4899);
+                transform: scaleX(0);
+                transition: transform 0.3s ease;
+            }
+
+            .card:hover {
+                background: rgba(255, 255, 255, 0.08);
+                border-color: rgba(255, 255, 255, 0.2);
+                transform: translateY(-4px);
+                box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+            }
+
+            .card:hover::before {
+                transform: scaleX(1);
+            }
+
+            .card-icon {
+                font-size: 2.5rem;
+                margin-bottom: 0.75rem;
+                display: block;
+            }
+
+            .card-title {
+                font-size: 1rem;
+                font-weight: 500;
+                color: #fff;
+                word-break: break-word;
+                margin-bottom: 0.5rem;
+            }
+
+            .card-meta {
+                font-size: 0.85rem;
+                color: #888;
+            }
+
+            .card.directory {
+                background: rgba(99, 102, 241, 0.1);
+                border-color: rgba(99, 102, 241, 0.3);
+            }
+
+            .card.video {
+                background: rgba(236, 72, 153, 0.1);
+                border-color: rgba(236, 72, 153, 0.3);
+            }
+
+            .card.image {
+                background: rgba(139, 92, 246, 0.1);
+                border-color: rgba(139, 92, 246, 0.3);
+            }
+
+            .overlay {
+                position: fixed;
+                top: 0;
+                left: 0;
+                width: 100%;
+                height: 100%;
+                background: rgba(0, 0, 0, 0.95);
+                backdrop-filter: blur(8px);
+                display: none;
+                justify-content: center;
+                align-items: center;
+                z-index: 1000;
+                animation: fadeIn 0.2s ease;
+            }
+
+            @keyframes fadeIn {
+                from {
+                    opacity: 0;
+                }
+                to {
+                    opacity: 1;
+                }
+            }
+
+            .overlay.active {
+                display: flex;
+            }
+
+            .media-container {
+                position: relative;
+                max-width: 90%;
+                max-height: 90%;
+                display: flex;
+                justify-content: center;
+                align-items: center;
+            }
+
+            .overlay img,
+            .overlay video {
+                max-width: 100%;
+                max-height: 90vh;
+                border-radius: 12px;
+                box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+            }
+
+            .overlay video {
+                background: #000;
+            }
+
+            .close-btn {
+                position: absolute;
+                top: 2rem;
+                right: 2rem;
+                width: 48px;
+                height: 48px;
+                background: rgba(255, 255, 255, 0.1);
+                border: 1px solid rgba(255, 255, 255, 0.2);
+                border-radius: 50%;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                cursor: pointer;
+                color: white;
+                font-size: 24px;
+                transition: all 0.2s;
+                z-index: 1001;
+            }
+
+            .close-btn:hover {
+                background: rgba(255, 255, 255, 0.2);
+                transform: scale(1.1);
+            }
+
+            .empty-state {
+                text-align: center;
+                padding: 4rem 2rem;
+                color: #666;
+            }
+
+            .empty-state-icon {
+                font-size: 4rem;
+                margin-bottom: 1rem;
+            }
+
+            @media (max-width: 768px) {
+                .grid {
+                    grid-template-columns: repeat(
+                        auto-fill,
+                        minmax(150px, 1fr)
+                    );
+                    gap: 1rem;
+                }
+
+                .card {
+                    padding: 1rem;
+                }
+
+                .card-icon {
+                    font-size: 2rem;
+                }
+
+                .header {
+                    padding: 1rem;
+                }
+
+                .container {
+                    padding: 1rem;
+                }
+
+                .close-btn {
+                    top: 1rem;
+                    right: 1rem;
+                }
+            }
+
+            a {
+                color: inherit;
+                text-decoration: none;
+            }
+        </style>
+    </head>
+    <body>
+        <div class="header">
+            <h1>📁 Media Browser</h1>
+            <div class="breadcrumb">
+                {{if .Current}}{{.Current}}{{else}}/{{end}}
+            </div>
+        </div>
+
+        <div class="container">
+            {{if .Parent}}
+            <a href="/?path={{.Parent}}" class="nav-back"> ← Back </a>
+            {{end}} {{if .Files}}
+            <div class="grid">
+                {{range .Files}} {{if .IsDir}}
+                <a href="/?path={{.Path}}">
+                    <div class="card directory">
+                        <span class="card-icon">📁</span>
+                        <div class="card-title">{{.Name}}</div>
+                        <div class="card-meta">Folder</div>
+                    </div>
+                </a>
+                {{else if .IsVideo}}
+                <div
+                    class="card video"
+                    onclick="openMedia('/media/{{.Path}}', 'video', {{.NeedsTranscode}})"
+                >
+                    <span class="card-icon">🎬</span>
+                    <div class="card-title">{{.Name}}</div>
+                    <div class="card-meta">
+                        Video • {{formatSize .Size}}{{if .NeedsTranscode}}
+                        <span style="color: #fbbf24">⚠️ MKV</span>{{end}}
+                    </div>
+                </div>
+                {{else if .IsImage}}
+                <div
+                    class="card image"
+                    onclick="openMedia('/media/{{.Path}}','img')"
+                >
+                    <span class="card-icon">🖼️</span>
+                    <div class="card-title">{{.Name}}</div>
+                    <div class="card-meta">Image • {{formatSize .Size}}</div>
+                </div>
+                {{else}}
+                <a href="/media/{{.Path}}" target="_blank">
+                    <div class="card">
+                        <span class="card-icon">📄</span>
+                        <div class="card-title">{{.Name}}</div>
+                        <div class="card-meta">File • {{formatSize .Size}}</div>
+                    </div>
+                </a>
+                {{end}} {{end}}
+            </div>
+            {{else}}
+            <div class="empty-state">
+                <div class="empty-state-icon">📭</div>
+                <h2>No files here</h2>
+                <p>This folder is empty</p>
+            </div>
+            {{end}}
+        </div>
+
+        <div
+            class="overlay"
+            id="overlay"
+            onclick="closeMediaOnBackground(event)"
+        >
+            <div class="close-btn" onclick="closeMedia()">✕</div>
+            <div class="media-container">
+                <img id="imgViewer" style="display: none" alt="Image viewer" />
+                <video
+                    id="vidViewer"
+                    style="display: none"
+                    controls
+                    preload="metadata"
+                    playsinline
+                    webkit-playsinline
+                ></video>
+            </div>
+        </div>
+
+        <script>
+            const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent);
+            const hasFFmpeg = {{.HasFFmpeg}};
+
+            function openMedia(url, type, needsTranscode) {
+                // Check if iOS and MKV without ffmpeg
+                if (isIOS && needsTranscode && !hasFFmpeg) {
+                    alert('⚠️ MKV files cannot play on iPhone/iPad.\n\nThe server needs FFmpeg installed to convert these files automatically.\n\nPlease ask the server administrator to install FFmpeg.');
+                    return;
+                }
+
+                // For iOS, always add transcode parameter for MKV files
+                if (isIOS && needsTranscode && url.includes('.mkv')) {
+                    if (!url.includes('?transcode=1')) {
+                        url = url + '?transcode=1';
+                    }
+                }
+
+                const o = document.getElementById("overlay");
+                const img = document.getElementById("imgViewer");
+                const vid = document.getElementById("vidViewer");
+
+                o.classList.add("active");
+                document.body.style.overflow = "hidden";
+
+                if (type === "img") {
+                    img.src = url;
+                    img.style.display = "block";
+                    vid.style.display = "none";
+                    vid.pause();
+                    vid.src = "";
+                } else {
+                    // Show loading state for transcoding
+                    if (needsTranscode && isIOS) {
+                        console.log("Transcoding MKV for iOS playback...");
+                    }
+
+                    // Reset video completely for iOS
+                    vid.style.display = "none";
+                    vid.pause();
+                    vid.removeAttribute("src");
+                    vid.load();
+
+                    // Set new source and display
+                    vid.src = url;
+                    vid.style.display = "block";
+                    img.style.display = "none";
+                    img.src = "";
+
+                    // Try to load and play for iOS
+                    vid.load();
+
+                    // iOS Safari requires user interaction, but we can prepare it
+                    const playPromise = vid.play();
+                    if (playPromise !== undefined) {
+                        playPromise.catch(error => {
+                            // Auto-play was prevented, user will need to click play
+                            console.log("Playback prevented, user must start manually");
+                        });
+                    }
+                }
+            }
+
+            function closeMedia() {
+                const o = document.getElementById("overlay");
+                const vid = document.getElementById("vidViewer");
+
+                o.classList.remove("active");
+                document.body.style.overflow = "";
+                vid.pause();
+                vid.src = "";
+                document.getElementById("imgViewer").src = "";
+            }
+
+            function closeMediaOnBackground(event) {
+                if (event.target.id === "overlay") {
+                    closeMedia();
+                }
+            }
+
+            // Keyboard support
+            document.addEventListener("keydown", function(e) {
+                if (e.key === "Escape") {
+                    closeMedia();
+                }
+            });
+
+            // Format file sizes
+            function formatSize(bytes) {
+                if (bytes === 0) return '0 B';
+                const k = 1024;
+                const sizes = ['B', 'KB', 'MB', 'GB'];
+                const i = Math.floor(Math.log(bytes) / Math.log(k));
+                return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+            }
+        </script>
+    </body>
+</html>
